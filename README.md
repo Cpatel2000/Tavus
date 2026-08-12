@@ -97,6 +97,19 @@ Tune the escalation weights without burning conversation minutes:
 npx tsx src/simulate.ts
 ```
 
+## Tuning notes from live testing
+
+**`idle_engagement` enum drift.** The original config used `on`, which the live
+PAL API rejects (`400 Invalid idle_engagement: on`). The current valid values
+are `off`, `patient`, `eager`.
+
+**`eager` was too aggressive for a hostile persona.** Set initially as the
+closest match to the old `on` value, it read normal conversational thinking
+pauses as dead air — it produced "are you still there, or did the connection
+drop," which breaks character completely. An account manager pausing to think
+under pressure is exactly the moment Marcus should stay quiet and let it sit,
+not the moment to check if the call dropped. Moved to `patient`.
+
 ## What I cut, and what I would build next
 
 **Cut:** Magic Canvas cards mid-call. Handing the user a UI card while a customer

@@ -1,0 +1,39 @@
+{
+  "pal_name": "Marcus Feld — VP Operations, Northgate Logistics",
+  "pipeline_mode": "full",
+  "default_face_id": "REPLACE_WITH_STOCK_FACE_ID",
+  "layers": {
+    "perception": {
+      "perception_model": "raven-1",
+      "audio_awareness_queries": [
+        "Does the account manager sound steady and composed, or rattled and hesitant?",
+        "Is the account manager's pitch rising, or is their delivery slowing and evening out?",
+        "Is the account manager speaking over the customer, or waiting for them to finish?"
+      ],
+      "visual_awareness_queries": [
+        "Is the account manager holding eye contact with the camera, or looking away and down?",
+        "Does the account manager appear tense — jaw set, shoulders raised, fidgeting?"
+      ],
+      "perception_analysis_queries": [
+        "Did the account manager's composure improve or deteriorate over the course of the call?",
+        "At the moment the customer was angriest, did the account manager hold steady or visibly falter?",
+        "Did the account manager's body language match the seriousness of what the customer was describing?"
+      ]
+    },
+    "conversational_flow": {
+      "turn_detection_model": "sparrow-1",
+      "turn_taking_patience": "low",
+      "pal_interruptibility": "low",
+      "voice_isolation": "near",
+      "idle_engagement": "on"
+    },
+    "tts": {
+      "tts_model_name": "sonic-3",
+      "tts_emotion_control": true
+    },
+    "llm": {
+      "model": "tavus-gemma-4",
+      "speculative_inference": true
+    }
+  }
+}

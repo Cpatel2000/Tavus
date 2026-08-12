@@ -14,7 +14,7 @@ type DailyCall = ReturnType<typeof DailyIframe.createCallObject>;
 
 interface UtteranceEvent {
   message_type: 'conversation';
-  event_type: 'conversation.utterance';
+  event_type: string;
   conversation_id: string;
   properties: {
     role: 'user' | 'replica';
@@ -32,8 +32,27 @@ export interface BridgeOptions {
   onTurn: (result: TurnResult, speech: string) => void;
 }
 
+/**
+ * Tavus emits both a legacy dotted-role event (`conversation.replica.*`) and
+ * a newer generic one (`conversation.*_speaking` + `properties.role`) for the
+ * same moment — both were observed live. Check for either shape rather than
+ * betting on one.
+ */
+function isUserStartedSpeaking(msg: { event_type: string; properties?: { role?: string } }): boolean {
+  if (msg.event_type === 'conversation.user.started_speaking') return true;
+  if (msg.event_type === 'conversation.started_speaking' && msg.properties?.role === 'user') return true;
+  return false;
+}
+
 export function attachBridge({ call, conversationId, engine, onTurn }: BridgeOptions) {
   let lastReplicaStoppedAt: number | null = null;
+  // Latency is the gap between the replica going quiet and the user actually
+  // starting to talk — captured at start-of-speech, not at the utterance
+  // event, which fires only after the user finishes speaking and STT catches
+  // up. Using the utterance event's own timestamp would fold speaking
+  // duration and STT latency into "hesitation," firing `freeze` on
+  // essentially every turn.
+  let pendingLatencySec: number | undefined;
 
   const send = (event_type: string, properties?: Record<string, unknown>) => {
     call.sendAppMessage(
@@ -48,15 +67,22 @@ export function attachBridge({ call, conversationId, engine, onTurn }: BridgeOpt
 
     if (msg.event_type === 'conversation.replica.stopped_speaking') {
       lastReplicaStoppedAt = Date.now();
+      pendingLatencySec = undefined;
+      return;
+    }
+
+    if (isUserStartedSpeaking(msg)) {
+      if (lastReplicaStoppedAt !== null) {
+        pendingLatencySec = Math.max(0, (Date.now() - lastReplicaStoppedAt) / 1000);
+      }
       return;
     }
 
     if (msg.event_type !== 'conversation.utterance') return;
     if (msg.properties.role !== 'user') return;
 
-    const latencySec = lastReplicaStoppedAt
-      ? (Date.now() - lastReplicaStoppedAt) / 1000
-      : undefined;
+    const latencySec = pendingLatencySec;
+    pendingLatencySec = undefined;
     lastReplicaStoppedAt = null;
 
     const result = engine.ingest({

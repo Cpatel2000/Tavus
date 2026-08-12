@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
+  "type": "module",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "simulate": "tsx src/simulate.ts",
@@ -13,8 +14,18 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@daily-co/daily-js": "^0.91.0",
     "@types/node": "^26.2.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
     "tsx": "^4.23.11",
     "typescript": "^7.0.2"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "@vitejs/plugin-react": "^6.0.5",
+    "playwright": "^1.62.1",
+    "vite": "^8.2.1"
   }
 }

@@ -22,6 +22,9 @@
         "Did the account manager's body language match the seriousness of what the customer was describing?"
       ]
     },
+    "stt": {
+      "hotwords": "Northgate Logistics is the customer's company. You are speaking with Marcus Feld, VP of Operations. One of the affected customers is Halloran Foods. Marcus often says the word 'pleasantries.'"
+    },
     "conversational_flow": {
       "turn_detection_model": "sparrow-1",
       "turn_taking_patience": "low",

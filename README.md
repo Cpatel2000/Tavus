@@ -110,6 +110,20 @@ drop," which breaks character completely. An account manager pausing to think
 under pressure is exactly the moment Marcus should stay quiet and let it sit,
 not the moment to check if the call dropped. Moved to `patient`.
 
+**`latencySec` was measuring the wrong interval.** `conversationBridge.ts`
+originally computed it as the time from `conversation.replica.stopped_speaking`
+to the `conversation.utterance` event — but the utterance event fires only
+after the user finishes speaking and STT catches up, so that interval
+conflated genuine hesitation with the user's own speech duration plus STT
+latency. In practice `freeze` fired on essentially every turn. Fixed to
+measure from `replica.stopped_speaking` to the user actually starting to talk
+(`conversation.started_speaking` / `conversation.user.started_speaking`,
+depending on which event shape fires), captured at start-of-speech rather than
+at the utterance event. This only surfaced in live testing — the offline
+simulator passes `latencySec` explicitly per turn, so it never exercises the
+timestamp math at all. Also raised the `freeze` threshold from 4s to 6s: 4
+seconds of thinking is normal in a hard conversation.
+
 ## What I cut, and what I would build next
 
 **Cut:** Magic Canvas cards mid-call. Handing the user a UI card while a customer

@@ -121,7 +121,7 @@ const ESCALATORS: Move[] = [
     id: 'freeze',
     label: 'Long silence before responding',
     weight: 0.8,
-    test: (s) => (s.latencySec ?? 0) > 4,
+    test: (s) => (s.latencySec ?? 0) > 6,
   },
   /**
    * The trap. Promising a refund, a hotfix tonight, or a personal guarantee is

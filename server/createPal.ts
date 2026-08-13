@@ -1,7 +1,8 @@
 /**
  * Creates the Marcus Feld PAL from pal/pal.json + pal/system-prompt.md.
- * Run once during setup, then paste the returned pal_id into .env as
- * TAVUS_PAL_ID — createConversation.ts reads it from there.
+ * guardrail_ids is account-specific, so it's never stored in pal.json — it's
+ * injected here from whatever guardrail was created for this account (see
+ * server/setup.ts, the normal entry point).
  *
  *   npx tsx --env-file=.env server/createPal.ts
  */
@@ -23,7 +24,7 @@ export interface CreatePalResponse {
   created_at: string;
 }
 
-export async function createPal(): Promise<CreatePalResponse> {
+export async function createPal(guardrailId: string): Promise<CreatePalResponse> {
   const [palConfigRaw, systemPrompt] = await Promise.all([
     readFile(PAL_JSON_PATH, 'utf-8'),
     readFile(SYSTEM_PROMPT_PATH, 'utf-8'),
@@ -37,7 +38,7 @@ export async function createPal(): Promise<CreatePalResponse> {
       'Content-Type': 'application/json',
       'x-api-key': process.env.TAVUS_API_KEY!,
     },
-    body: JSON.stringify({ ...palConfig, system_prompt: systemPrompt }),
+    body: JSON.stringify({ ...palConfig, system_prompt: systemPrompt, guardrail_ids: [guardrailId] }),
   });
 
   if (!res.ok) {
@@ -48,7 +49,12 @@ export async function createPal(): Promise<CreatePalResponse> {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  createPal()
+  const guardrailId = process.env.HARDLINE_GUARDRAIL_ID;
+  if (!guardrailId) {
+    console.error('HARDLINE_GUARDRAIL_ID is not set. Run `npm run setup` instead, or set it first.');
+    process.exit(1);
+  }
+  createPal(guardrailId)
     .then((p) => {
       console.log(`Created PAL ${p.pal_id} (${p.pal_name})`);
       console.log(`Add TAVUS_PAL_ID=${p.pal_id} to .env`);

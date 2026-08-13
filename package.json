@@ -7,6 +7,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "simulate": "tsx src/simulate.ts",
+    "setup": "tsx --env-file=.env server/setup.ts",
     "dev": "vite",
     "server": "tsx server/createConversation.ts"
   },

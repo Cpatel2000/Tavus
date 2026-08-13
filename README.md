@@ -5,6 +5,22 @@ customer who is eleven days into an outage and has run out of patience.
 
 You play the account manager. Marcus does not.
 
+## Run this in 5 minutes
+
+All you need is a Tavus API key — no code changes.
+
+```bash
+git clone <this repo> && cd hardline
+npm install
+cp .env.example .env         # paste your TAVUS_API_KEY in
+npm run setup                # creates the guardrail + PAL, writes their ids into .env
+npm run dev                  # opens the app — click "Start call"
+```
+
+`npm run setup` is safe to re-run: if `TAVUS_PAL_ID` or `HARDLINE_GUARDRAIL_ID`
+already point at live resources it reuses them, otherwise it (re)creates
+whichever is missing.
+
 ## Why this
 
 Customer-facing teams rehearse demos and pitches. They do not rehearse the call
@@ -76,7 +92,7 @@ to play against.
 | `turn_taking_patience` | `low` | An angry customer does not wait politely for you to finish. |
 | `pal_interruptibility` | `low` | Marcus does not yield the floor when you try to talk over him. |
 | `tts_emotion_control` | `true` | The band changes need to be audible, not just semantic. |
-| `idle_engagement` | `on` | Silence should be filled with pressure, not dead air. |
+| `idle_engagement` | `patient` | Silence should be filled with pressure, not dead air — but `eager` misread normal thinking pauses as dead air; see tuning notes below. |
 | `max_call_duration` | 480s | Long enough for a full arc, short enough to run twice. |
 
 This is deliberately close to the inverse of the Casting Director template,
@@ -85,16 +101,18 @@ actor's monologue. Here, being stepped on is the point.
 
 ## Running it
 
+See "Run this in 5 minutes" above for the full path from clean clone. Once
+`.env` has `TAVUS_PAL_ID` and `HARDLINE_GUARDRAIL_ID` (from `npm run setup`,
+or already set):
+
 ```bash
-npm install
-cp .env.example .env      # TAVUS_API_KEY, TAVUS_PAL_ID
 npm run dev
 ```
 
 Tune the escalation weights without burning conversation minutes:
 
 ```bash
-npx tsx src/simulate.ts
+npm run simulate
 ```
 
 ## Tuning notes from live testing

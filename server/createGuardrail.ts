@@ -3,10 +3,11 @@
  * Prompt-level limits in pal/system-prompt.md are advisory; this is the
  * platform-enforced backstop.
  *
- * Run once during setup, then paste the returned uuid into pal/pal.json's
- * guardrail_ids so every PAL created from that config carries it:
+ * Normal entry point is `npm run setup` (server/setup.ts), which creates this
+ * once, writes the uuid to .env as HARDLINE_GUARDRAIL_ID, and reuses it on
+ * every later PAL creation. Run this file directly only for manual/debugging use:
  *
- *   npx tsx server/createGuardrail.ts
+ *   npx tsx --env-file=.env server/createGuardrail.ts
  */
 
 const TAVUS_GUARDRAILS_API = 'https://tavusapi.com/v2/guardrails';
@@ -51,7 +52,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   createHostileNotAbusiveGuardrail()
     .then((g) => {
       console.log(`Created guardrail ${g.uuid}`);
-      console.log(`Add it to pal/pal.json guardrail_ids (replace the placeholder).`);
+      console.log(`Add HARDLINE_GUARDRAIL_ID=${g.uuid} to .env`);
     })
     .catch((err) => {
       console.error(err);

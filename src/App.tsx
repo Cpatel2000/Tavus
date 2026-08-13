@@ -1,26 +1,31 @@
 import { useCallback, useRef, useState } from 'react';
 import DailyIframe, { type DailyEventObjectAppMessage, type DailyEventObjectTrack } from '@daily-co/daily-js';
-import { EscalationEngine, type TurnResult } from './escalation';
+import { EscalationEngine } from './escalation';
 import { attachBridge } from './conversationBridge';
 import { EscalationHUD } from './components/EscalationHUD';
+import { Scorecard, type Turn } from './components/Scorecard';
 
 type CallStatus = 'idle' | 'connecting' | 'joined' | 'error';
 
 type DailyCall = ReturnType<typeof DailyIframe.createCallObject>;
+type Summary = ReturnType<EscalationEngine['summary']>;
 
 export default function App() {
   const [status, setStatus] = useState<CallStatus>('idle');
   const [error, setError] = useState<string | null>(null);
-  const [turns, setTurns] = useState<TurnResult[]>([]);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [summary, setSummary] = useState<Summary | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const callRef = useRef<DailyCall | null>(null);
   const conversationIdRef = useRef<string | null>(null);
+  const engineRef = useRef<EscalationEngine | null>(null);
 
   const startCall = useCallback(async () => {
     setStatus('connecting');
     setError(null);
     setTurns([]);
+    setSummary(null);
 
     try {
       const res = await fetch('/api/create-conversation', { method: 'POST' });
@@ -66,13 +71,14 @@ export default function App() {
       });
 
       const engine = new EscalationEngine();
+      engineRef.current = engine;
       attachBridge({
         call,
         conversationId: conversation_id,
         engine,
         onTurn: (result, speech) => {
           console.log('[turn]', speech, result);
-          setTurns((prev) => [...prev, result]);
+          setTurns((prev) => [...prev, { result, speech }]);
         },
       });
 
@@ -87,6 +93,7 @@ export default function App() {
 
   const endCall = useCallback(async () => {
     const conversationId = conversationIdRef.current;
+    setSummary(engineRef.current?.summary() ?? null);
     try {
       if (conversationId) {
         await fetch('/api/end-conversation', {
@@ -104,6 +111,7 @@ export default function App() {
       callRef.current?.destroy();
       callRef.current = null;
       conversationIdRef.current = null;
+      engineRef.current = null;
       if (videoRef.current) videoRef.current.srcObject = null;
       if (audioRef.current) audioRef.current.srcObject = null;
       setStatus('idle');
@@ -155,16 +163,20 @@ export default function App() {
       {error && <p style={{ color: '#ff6b6b' }}>{error}</p>}
 
       <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
-        <div>
-          <video
-            ref={videoRef}
-            autoPlay
-            playsInline
-            style={{ width: 640, maxWidth: '100%', background: '#000', borderRadius: 12 }}
-          />
-          <audio ref={audioRef} autoPlay />
-        </div>
-        <EscalationHUD turns={turns} />
+        {summary ? (
+          <Scorecard summary={summary} turns={turns} />
+        ) : (
+          <div>
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              style={{ width: 640, maxWidth: '100%', background: '#000', borderRadius: 12 }}
+            />
+            <audio ref={audioRef} autoPlay />
+          </div>
+        )}
+        <EscalationHUD turns={turns.map((t) => t.result)} />
       </div>
     </div>
   );

@@ -2,7 +2,6 @@
   "pal_name": "Marcus Feld — VP Operations, Northgate Logistics",
   "pipeline_mode": "full",
   "default_face_id": "rdd4c86e5e1a",
-  "guardrail_ids": ["gb7bd31d50620"],
   "greeting": "Eleven days. That's how long my team has been working around this. So let's skip the pleasantries — tell me what actually happened.",
   "layers": {
     "perception": {

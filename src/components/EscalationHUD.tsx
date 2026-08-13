@@ -1,4 +1,5 @@
 import type { Temper, TurnResult } from '../escalation';
+import { Sparkline } from './Sparkline';
 
 /**
  * Status palette (fixed, validated against a #1a1a19 dark surface) mapped
@@ -140,37 +141,16 @@ export function EscalationHUD({ turns }: EscalationHUDProps) {
         <div style={{ fontSize: 13, color: INK.muted, letterSpacing: 1.5, textTransform: 'uppercase', fontWeight: 600, marginBottom: 10 }}>
           Heat over time
         </div>
-        <Sparkline turns={turns} accentColor={color} />
+        <Sparkline
+          values={turns.map((t) => t.heat)}
+          width={292}
+          height={52}
+          lineColor={INK.secondary}
+          accentColor={color}
+          gridColor={INK.gridline}
+          surfaceColor={INK.surface}
+        />
       </div>
     </div>
-  );
-}
-
-function Sparkline({ turns, accentColor }: { turns: TurnResult[]; accentColor: string }) {
-  const width = 292;
-  const height = 52;
-
-  if (turns.length < 2) {
-    return (
-      <div style={{ height, display: 'flex', alignItems: 'center', color: INK.muted, fontSize: 14 }}>
-        Not enough turns yet
-      </div>
-    );
-  }
-
-  const points = turns.map((t, i) => {
-    const x = (i / (turns.length - 1)) * width;
-    const y = height - (Math.max(0, Math.min(10, t.heat)) / 10) * height;
-    return [x, y] as const;
-  });
-  const path = points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-  const [lastX, lastY] = points[points.length - 1];
-
-  return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
-      <line x1={0} y1={height} x2={width} y2={height} stroke={INK.gridline} strokeWidth={1} />
-      <path d={path} fill="none" stroke={INK.secondary} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={lastX} cy={lastY} r={5} fill={accentColor} stroke={INK.surface} strokeWidth={2} />
-    </svg>
   );
 }

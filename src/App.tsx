@@ -15,6 +15,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [summary, setSummary] = useState<Summary | null>(null);
+  const [muted, setMuted] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const callRef = useRef<DailyCall | null>(null);
@@ -26,6 +27,7 @@ export default function App() {
     setError(null);
     setTurns([]);
     setSummary(null);
+    setMuted(false);
 
     try {
       const res = await fetch('/api/create-conversation', { method: 'POST' });
@@ -91,6 +93,17 @@ export default function App() {
     }
   }, []);
 
+  const toggleMute = useCallback(() => {
+    setMuted((prev) => {
+      const next = !prev;
+      // setLocalAudio only stops the track sent to Tavus/Marcus — it has no
+      // effect on the OS-level mic capture a screen recorder uses, so
+      // narration to the viewer keeps working while muted.
+      callRef.current?.setLocalAudio(!next);
+      return next;
+    });
+  }, []);
+
   const endCall = useCallback(async () => {
     const conversationId = conversationIdRef.current;
     setSummary(engineRef.current?.summary() ?? null);
@@ -141,6 +154,24 @@ export default function App() {
             Connecting…
           </button>
         )}
+        {(status === 'joined' || status === 'connecting') && (
+          <button
+            onClick={toggleMute}
+            style={{
+              fontSize: 18,
+              padding: '10px 20px',
+              background: muted ? 'rgba(208, 59, 59, 0.15)' : '#2a2a28',
+              color: muted ? '#ff6b6b' : '#ffffff',
+              border: muted ? '2px solid #d03b3b' : '2px solid transparent',
+              borderRadius: 8,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            {muted ? 'Unmute' : "Mute (Marcus can't hear)"}
+          </button>
+        )}
+
         {(status === 'joined' || status === 'connecting') && (
           <button
             onClick={endCall}
